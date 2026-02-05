@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Dampak Lingkungan - Plasticut</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- AOS (Animate On Scroll) Library -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    
+    <!-- Owl Carousel CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.carousel.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0c0a09;
+            color: #e2e8f0;
+        }
+        #dashboard-video-bg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: translate(-50%, -50%);
+            z-index: -2;
+            filter: brightness(0.4);
+        }
+        .section-title { background-color: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 0.75rem 1.25rem; font-weight: bold; color: #a7f3d0; }
+        .glass-card { background: rgba(12, 10, 9, 0.6); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        #image-modal { transition: opacity 0.3s ease; }
+        #modal-image { transition: transform 0.3s ease; }
+        /* Owl Carousel Custom Styles */
+        .owl-carousel .item { padding: 0 8px; }
+        .owl-dots { text-align: center; margin-top: 20px; }
+        .owl-dot { display: inline-block; width: 10px; height: 10px; margin: 0 5px; background: #44403c; border-radius: 50%; transition: background 0.3s ease; }
+        .owl-dot.active { background: #10b981; }
+    </style>
+</head>
+<body class="text-gray-200">
+
+<!-- Background Video -->
+<video autoplay muted loop playsinline id="dashboard-video-bg">
+    <source src="/assets/video.mp4" type="video/mp4">
+</video>
+<div class="fixed inset-0 bg-black/50 z-[-1]"></div>
+
+
+<div class="container mx-auto px-4 sm:px-6 lg:px-8 my-12">
+    
+    <div class="text-center mb-12" data-aos="fade-down">
+        <a href="/" class="text-emerald-400 hover:text-emerald-300 mb-4 inline-block">&larr; Kembali ke Beranda</a>
+        <h1 class="text-3xl md:text-4xl font-bold text-white mt-1">Dashboard Dampak Kolektif</h1>
+        <p class="text-gray-400 mt-2">Melihat dampak nyata dari setiap laporan yang masuk.</p>
+    </div>
+
+    <!-- Bagian Statistik Utama -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12" data-aos="fade-up">
+        <div class="glass-card p-6 rounded-lg text-center">
+            <h3 class="text-gray-400 text-sm font-medium">TOTAL LAPORAN MASUK</h3>
+            <p id="stats-total-laporan" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
+            <p class="text-xs text-gray-500 mt-1">Jumlah total laporan yang telah disetujui.</p>
+        </div>
+        <div class="glass-card p-6 rounded-lg text-center">
+            <h3 class="text-gray-400 text-sm font-medium">TOTAL PLASTIK DIKURANGI</h3>
+            <p class="text-4xl font-bold text-emerald-400 mt-2"><span id="stats-total-pengurangan">0</span> <span class="text-2xl">kg</span></p>
+            <p class="text-xs text-gray-500 mt-1">Akumulasi total pengurangan sampah dari semua laporan.</p>
+        </div>
+        <div class="glass-card p-6 rounded-lg text-center">
+            <h3 class="text-gray-400 text-sm font-medium">PERUSAHAAN BERPARTISIPASI</h3>
+            <p id="stats-total-perusahaan" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
+            <p class="text-xs text-gray-500 mt-1">Jumlah perusahaan unik yang telah berkontribusi.</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Kolom Kiri: Peringkat Perusahaan -->
+        <div class="lg:col-span-1 space-y-8">
+            <div class="p-4 sm:p-6 rounded-lg glass-card" data-aos="fade-right" data-aos-delay="200">
+                <h2 class="section-title mb-6">Peringkat Kontributor (Jumlah Laporan)</h2>
+                <div id="company-ranking" class="space-y-3">
+                    <p class="text-gray-500 text-center py-8">Memuat data peringkat...</p>
+                </div>
+            </div>
+            <!-- KARTU BARU: Peringkat Dampak -->
+            <div class="p-4 sm:p-6 rounded-lg glass-card" data-aos="fade-right" data-aos-delay="300">
+                <h2 class="section-title mb-6">Peringkat Dampak Terbesar (kg)</h2>
+                <div id="impact-ranking" class="space-y-3">
+                    <p class="text-gray-500 text-center py-8">Memuat data dampak...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kolom Kanan: Galeri Aksi -->
+        <div class="lg:col-span-2">
+            <div class="p-4 sm:p-6 rounded-lg glass-card" data-aos="fade-left" data-aos-delay="400">
+                <h2 class="section-title mb-6">Galeri Aksi Terbaru</h2>
+                <div id="gallery-container">
+                    <div id="image-gallery" class="owl-carousel owl-theme">
+                        <!-- Item Carousel akan dimuat di sini oleh JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal untuk Tampilan Gambar Penuh -->
+<div id="image-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none" onclick="closeModal()">
+    <div class="relative text-center">
+        <img id="modal-image" src="" alt="Tampilan Penuh" class="max-w-full max-h-[85vh] rounded-lg shadow-2xl scale-95">
+        <p id="modal-caption" class="text-white mt-2 text-sm bg-black/50 rounded-b-lg p-2 absolute bottom-0 left-0 right-0"></p>
+    </div>
+</div>
+
+<!-- JQuery (diperlukan untuk Owl Carousel) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<!-- Owl Carousel JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js"></script>
+<!-- AOS (Animate On Scroll) JS -->
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+<script>
+    AOS.init({ duration: 800, once: true });
+
+    const modal = document.getElementById('image-modal');
+    const modalImage = document.getElementById('modal-image');
+    const modalCaption = document.getElementById('modal-caption');
+    function openModal(src, caption) {
+        modalImage.src = src;
+        modalCaption.textContent = caption;
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        setTimeout(() => modalImage.classList.remove('scale-95'), 50);
+    }
+    function closeModal() {
+        modalImage.classList.add('scale-95');
+        modal.classList.add('opacity-0', 'pointer-events-none');
+    }
+
+    async function fetchStats() {
+        try {
+            const response = await fetch('/api/reports/stats');
+            const stats = await response.json();
+            document.getElementById('stats-total-laporan').textContent = stats.total_laporan || 0;
+            document.getElementById('stats-total-pengurangan').textContent = parseFloat(stats.total_pengurangan_kg || 0).toFixed(2);
+            document.getElementById('stats-total-perusahaan').textContent = stats.total_perusahaan || 0;
+        } catch (error) { console.error('Error fetching stats:', error); }
+    }
+
+    async function fetchCompanyRanking() {
+        try {
+            const response = await fetch('/api/reports/summary');
+            const summaries = await response.json();
+            const rankingDiv = document.getElementById('company-ranking');
+            rankingDiv.innerHTML = '';
+
+            if (summaries.length === 0) {
+                rankingDiv.innerHTML = '<p class="text-gray-500 text-center py-8">Belum ada data.</p>';
+                return;
+            }
+
+            const rankIcons = ['🥇', '🥈', '🥉'];
+            summaries.forEach((company, index) => {
+                const rankIcon = index < 3 ? `<span class="text-2xl mr-3">${rankIcons[index]}</span>` : `<span class="text-gray-500 font-bold text-xl w-8 text-center mr-3">${index + 1}</span>`;
+                const card = `<div class="bg-stone-800/50 p-3 rounded-lg flex items-center justify-between transition-transform hover:scale-105"><div class="flex items-center">${rankIcon}<span class="font-medium text-white">${company.organisasi}</span></div><span class="bg-emerald-500 text-white text-xs font-bold px-2 py-1 rounded-full">${company.total_laporan} Laporan</span></div>`;
+                rankingDiv.innerHTML += card;
+            });
+        } catch (error) {
+            console.error('Error fetching ranking:', error);
+            rankingDiv.innerHTML = '<p class="text-red-500 text-center py-8">Gagal memuat peringkat.</p>';
+        }
+    }
+
+    // FUNGSI BARU UNTUK PERINGKAT DAMPAK
+    async function fetchImpactRanking() {
+        try {
+            const response = await fetch('/api/reports/impact-summary');
+            const summaries = await response.json();
+            const rankingDiv = document.getElementById('impact-ranking');
+            rankingDiv.innerHTML = '';
+
+            if (summaries.length === 0) {
+                rankingDiv.innerHTML = '<p class="text-gray-500 text-center py-8">Belum ada data.</p>';
+                return;
+            }
+
+            const rankIcons = ['🥇', '🥈', '🥉'];
+            summaries.forEach((company, index) => {
+                const rankIcon = index < 3 ? `<span class="text-2xl mr-3">${rankIcons[index]}</span>` : `<span class="text-gray-500 font-bold text-xl w-8 text-center mr-3">${index + 1}</span>`;
+                const totalKg = parseFloat(company.total_pengurangan_kg).toFixed(2);
+                const card = `<div class="bg-stone-800/50 p-3 rounded-lg flex items-center justify-between transition-transform hover:scale-105"><div class="flex items-center">${rankIcon}<span class="font-medium text-white">${company.organisasi}</span></div><span class="bg-sky-500 text-white text-xs font-bold px-2 py-1 rounded-full">${totalKg} kg</span></div>`;
+                rankingDiv.innerHTML += card;
+            });
+        } catch (error) {
+            console.error('Error fetching impact ranking:', error);
+            document.getElementById('impact-ranking').innerHTML = '<p class="text-red-500 text-center py-8">Gagal memuat peringkat dampak.</p>';
+        }
+    }
+
+    async function fetchImageHighlights() {
+        try {
+            const response = await fetch('/api/reports/highlights');
+            const images = await response.json();
+            const galleryContainer = $('#image-gallery');
+            
+            if (galleryContainer.hasClass('owl-loaded')) {
+                galleryContainer.trigger('destroy.owl.carousel');
+            }
+            galleryContainer.html('');
+
+            if (images.length === 0) {
+                galleryContainer.html('<p class="text-gray-500 text-center col-span-full py-8">Belum ada gambar yang diunggah.</p>');
+                return;
+            }
+
+            images.forEach(image => {
+                const firstKegiatan = image.kegiatan_utama || 'Aksi Lingkungan';
+                const caption = `${image.organisasi}: ${firstKegiatan}`;
+                const item = `
+                    <div class="item">
+                        <div class="aspect-square rounded-lg overflow-hidden cursor-pointer group relative" onclick="openModal('${image.image_path}', '${caption}')">
+                            <img src="${image.image_path}" alt="Aksi oleh ${image.organisasi}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                            <div class="absolute bottom-0 left-0 p-3">
+                                <p class="text-white text-sm font-bold leading-tight">${firstKegiatan}</p>
+                                <p class="text-emerald-300 text-xs">${image.organisasi}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                galleryContainer.append(item);
+            });
+
+            galleryContainer.owlCarousel({
+                loop: images.length > 2,
+                margin: 10,
+                nav: false,
+                dots: true,
+                autoplay: true,
+                autoplayTimeout: 5000,
+                autoplayHoverPause: true,
+                responsive:{ 0:{ items:1 }, 640:{ items:2 }, 1024:{ items:3 } }
+            });
+
+        } catch (error) {
+            console.error('Error fetching highlights:', error);
+            $('#image-gallery').html('<p class="text-red-500 text-center col-span-full py-8">Gagal memuat galeri.</p>');
+        }
+    }
+
+    function updateDashboard() {
+        fetchStats();
+        fetchCompanyRanking();
+        fetchImpactRanking(); // Panggil fungsi baru di sini
+        fetchImageHighlights();
+    }
+
+    $(document).ready(function(){
+        updateDashboard();
+        setInterval(updateDashboard, 20000);
+    });
+</script>
+
+</body>
+</html>

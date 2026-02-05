@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analitik Laporan - Plasticut</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- AOS (Animate On Scroll) Library -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0c0a09;
+            color: #e2e8f0;
+        }
+        #dashboard-video-bg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: translate(-50%, -50%);
+            z-index: -2;
+            filter: brightness(0.4);
+        }
+        .section-title { background-color: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 0.75rem 1.25rem; font-weight: bold; color: #a7f3d0; }
+        .glass-card { background: rgba(12, 10, 9, 0.6); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .stat-card { transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; }
+        .stat-card:hover { transform: translateY(-5px); }
+
+        /* Modal Animation Styles */
+        #detail-modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #detail-modal.active #modal-content {
+            transform: scale(1);
+        }
+        /* Custom scrollbar untuk modal */
+        #modal-content::-webkit-scrollbar { width: 8px; }
+        #modal-content::-webkit-scrollbar-track { background: transparent; }
+        #modal-content::-webkit-scrollbar-thumb { background-color: #10b981; border-radius: 20px; border: 3px solid #0c0a09; }
+    </style>
+</head>
+<body class="text-gray-200">
+
+<!-- Background Video -->
+<video autoplay muted loop playsinline id="dashboard-video-bg">
+    <source src="/assets/video.mp4" type="video/mp4">
+</video>
+<div class="fixed inset-0 bg-black/50 z-[-1]"></div>
+
+<div class="container mx-auto px-4 sm:px-6 lg:px-8 my-12">
+    
+    <div class="text-center mb-12" data-aos="fade-down">
+        <a href="/dashboard" class="text-emerald-400 hover:text-emerald-300 mb-4 inline-block">&larr; Kembali ke Dashboard Utama</a>
+        <h1 class="text-3xl md:text-4xl font-bold text-white mt-1">Dashboard Analitik Laporan</h1>
+        <p class="text-gray-400 mt-2">Ringkasan status dan analitik semua laporan yang masuk.</p>
+    </div>
+
+    <!-- Bagian Statistik Utama (KPIs) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12" data-aos="fade-up">
+        <div class="stat-card glass-card p-6 rounded-lg text-center">
+            <h3 class="text-gray-400 text-sm font-medium">TOTAL LAPORAN MASUK</h3>
+            <p id="totalLaporan" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
+        </div>
+        <div class="stat-card glass-card p-6 rounded-lg text-center">
+            <h3 class="text-gray-400 text-sm font-medium">LAPORAN DISETUJUI</h3>
+            <p id="laporanApproved" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
+        </div>
+        <div class="stat-card glass-card p-6 rounded-lg text-center">
+            <h3 class="text-gray-400 text-sm font-medium">MENUNGGU PERSETUJUAN</h3>
+            <p id="laporanPending" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
+        </div>
+        <div class="stat-card glass-card p-6 rounded-lg text-center">
+            <h3 class="text-gray-400 text-sm font-medium">LAPORAN DITOLAK</h3>
+            <p id="laporanRejected" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
+        </div>
+    </div>
+
+    <!-- Bagian Grafik & Tabel -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Kolom Kiri: Grafik -->
+        <div class="lg:col-span-1 space-y-8">
+            <div class="p-4 sm:p-6 rounded-lg glass-card" data-aos="fade-right" data-aos-delay="200">
+                <h2 class="section-title mb-6">Laporan per Organisasi</h2>
+                <div class="h-80"><canvas id="laporanPerOrganisasiChart"></canvas></div>
+            </div>
+            <div class="p-4 sm:p-6 rounded-lg glass-card" data-aos="fade-right" data-aos-delay="300">
+                <h2 class="section-title mb-6">Kontribusi Pengurangan (kg)</h2>
+                <div class="h-80"><canvas id="kontribusiPenguranganChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Kolom Kanan: Tabel Detail -->
+        <div class="lg:col-span-2">
+            <div class="p-4 sm:p-6 rounded-lg glass-card" data-aos="fade-left" data-aos-delay="400">
+                <div class="flex flex-wrap justify-between items-center mb-6">
+                    <h2 class="section-title">Daftar Semua Laporan</h2>
+                    <div class="flex gap-2 mt-4 sm:mt-0">
+                        <button id="downloadExcelBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3 rounded-md transition duration-300">
+                            Unduh Excel
+                        </button>
+                        <button id="downloadPdfBtn" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2 px-3 rounded-md transition duration-300">
+                            Unduh PDF
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm text-left">
+                        <thead class="border-b border-gray-700">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 font-medium text-gray-400">ID</th>
+                                <th scope="col" class="px-6 py-3 font-medium text-gray-400">Organisasi</th>
+                                <th scope="col" class="px-6 py-3 font-medium text-gray-400">Dibuat Oleh</th>
+                                <th scope="col" class="px-6 py-3 font-medium text-gray-400">Tanggal</th>
+                                <th scope="col" class="px-6 py-3 font-medium text-gray-400 text-center">Status</th>
+                                <th scope="col" class="px-6 py-3 font-medium text-gray-400 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelLaporanBody">
+                             <tr><td colspan="6" class="text-center p-8 text-gray-500">Memuat data laporan...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal untuk Detail Laporan -->
+<div id="detail-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-opacity duration-300">
+    <div id="modal-content" class="glass-card rounded-lg w-full max-w-5xl max-h-[90vh] overflow-y-auto transform scale-95 transition-transform duration-300">
+        <!-- Konten modal akan diisi oleh JavaScript -->
+        <div class="text-center p-16">
+            <p class="text-gray-400">Memuat detail laporan...</p>
+        </div>
+    </div>
+</div>
+
+<!-- AOS (Animate On Scroll) JS -->
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    AOS.init({ once: true, duration: 800 });
+    
+    let allReportsData = [];
+
+    const fetchData = async (url) => {
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            return await response.json();
+        } catch (error) {
+            console.error(`Gagal mengambil data dari ${url}:`, error);
+            return null;
+        }
+    };
+
+    const formatStatus = (status) => {
+        const statuses = {
+            'pending_hse_approval': 'bg-yellow-600/30 text-yellow-300',
+            'pending_pjo_approval': 'bg-orange-600/30 text-orange-300',
+            'approved': 'bg-emerald-600/30 text-emerald-300',
+            'rejected': 'bg-red-600/30 text-red-300',
+        };
+        const text = status.replace(/_/g, ' ').replace('pending', 'Menunggu').replace('approval', 'Persetujuan').replace('approved', 'Disetujui').replace('rejected', 'Ditolak').toUpperCase();
+        return `<span class="text-xs font-medium px-2.5 py-0.5 rounded-full ${statuses[status] || 'bg-gray-600/30 text-gray-300'}">${text}</span>`;
+    };
+
+    const loadDetailedReports = async () => {
+        const reports = await fetchData('/api/reports/all-detailed');
+        const tableBody = document.getElementById('tabelLaporanBody');
+        tableBody.innerHTML = '';
+        
+        if (!reports || reports.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-gray-500">Tidak ada data laporan ditemukan.</td></tr>`;
+            return;
+        }
+
+        allReportsData = reports;
+
+        let approvedCount = 0, pendingCount = 0, rejectedCount = 0;
+        reports.forEach(report => {
+            if (report.status === 'approved') approvedCount++;
+            else if (report.status === 'rejected') rejectedCount++;
+            else pendingCount++;
+
+            const row = `
+                <tr class="border-b border-gray-800 hover:bg-gray-800/50">
+                    <td class="px-6 py-4 font-medium">#${report.id}</td>
+                    <td class="px-6 py-4">${report.organisasi}</td>
+                    <td class="px-6 py-4">${report.dibuat_oleh}</td>
+                    <td class="px-6 py-4 text-gray-400">${new Date(report.created_at).toLocaleDateString('id-ID')}</td>
+                    <td class="px-6 py-4 text-center">${formatStatus(report.status)}</td>
+                    <td class="px-6 py-4 text-center">
+                        <button data-id="${report.id}" class="detail-btn bg-emerald-600/50 hover:bg-emerald-600 text-emerald-300 text-xs font-bold py-1 px-3 rounded-md transition duration-300">
+                            Lihat Detail
+                        </button>
+                    </td>
+                </tr>
+            `;
+            tableBody.insertAdjacentHTML('beforeend', row);
+        });
+
+        document.getElementById('totalLaporan').textContent = reports.length;
+        document.getElementById('laporanApproved').textContent = approvedCount;
+        document.getElementById('laporanPending').textContent = pendingCount;
+        document.getElementById('laporanRejected').textContent = rejectedCount;
+    };
+
+    const createCharts = async () => {
+        const [summaryData, impactData] = await Promise.all([
+            fetchData('/api/reports/summary'),
+            fetchData('/api/reports/impact-summary')
+        ]);
+        
+        Chart.defaults.color = '#9ca3af';
+        Chart.defaults.borderColor = '#3f3f46';
+
+        if (summaryData) {
+            const ctx1 = document.getElementById('laporanPerOrganisasiChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: summaryData.map(d => d.organisasi),
+                    datasets: [{
+                        label: 'Jumlah Laporan',
+                        data: summaryData.map(d => d.total_laporan),
+                        backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                        borderColor: 'rgba(16, 185, 129, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, grid: { color: '#3f3f46' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+            });
+        }
+
+        if (impactData) {
+            const ctx2 = document.getElementById('kontribusiPenguranganChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: impactData.map(d => d.organisasi),
+                    datasets: [{
+                        data: impactData.map(d => d.total_pengurangan_kg),
+                        backgroundColor: ['#10b981', '#f43f5e', '#f59e0b', '#6366f1', '#8b5cf6', '#ec4899'],
+                        borderWidth: 0,
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0' } } } }
+            });
+        }
+    };
+
+    const downloadAsPDF = () => {
+        if (allReportsData.length === 0) { alert("Tidak ada data untuk diunduh."); return; }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.text("Laporan Analitik Plasticut", 14, 16);
+        doc.setFontSize(10);
+        doc.text(`Dibuat pada: ${new Date().toLocaleString('id-ID')}`, 14, 22);
+        doc.autoTable({
+            startY: 30,
+            head: [['ID', 'Organisasi', 'Dibuat Oleh', 'Tanggal Masuk', 'Status']],
+            body: allReportsData.map(report => [
+                `#${report.id}`,
+                report.organisasi,
+                report.dibuat_oleh,
+                new Date(report.created_at).toLocaleDateString('id-ID'),
+                report.status.replace(/_/g, ' ').toUpperCase()
+            ]),
+            theme: 'grid',
+            headStyles: { fillColor: [16, 185, 129] },
+        });
+        doc.save(`laporan_analitik_${new Date().toISOString().slice(0,10)}.pdf`);
+    };
+
+    const downloadAsExcel = () => {
+        if (allReportsData.length === 0) { alert("Tidak ada data untuk diunduh."); return; }
+        const headers = ['ID', 'Organisasi', 'Dibuat Oleh', 'Tanggal Masuk', 'Status'];
+        const csvContent = [
+            headers.join(','),
+            ...allReportsData.map(r => [`"${r.id}"`, `"${r.organisasi}"`, `"${r.dibuat_oleh}"`, `"${new Date(r.created_at).toLocaleDateString('id-ID')}"`, `"${r.status.replace(/_/g, ' ').toUpperCase()}"`].join(','))
+        ].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `laporan_analitik_${new Date().toISOString().slice(0,10)}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    document.getElementById('downloadPdfBtn').addEventListener('click', downloadAsPDF);
+    document.getElementById('downloadExcelBtn').addEventListener('click', downloadAsExcel);
+
+    const modal = document.getElementById('detail-modal');
+    const modalContent = document.getElementById('modal-content');
+    const tabelLaporanBody = document.getElementById('tabelLaporanBody');
+
+    const openModal = async (reportId) => {
+        modal.classList.add('active');
+        modalContent.innerHTML = '<p class="text-center p-16 text-gray-400">Memuat detail laporan...</p>';
+        const report = await fetchData(`/api/report/${reportId}`);
+        if (!report) { modalContent.innerHTML = '<p class="text-center p-16 text-red-400">Gagal memuat detail laporan.</p>'; return; }
+
+        const renderImage = (path, title) => {
+            if (!path) return `<p class="text-sm text-gray-500 italic mt-2">${title} tidak dilampirkan.</p>`;
+            // Cek jika path adalah data Base64
+            if (path.startsWith('data:image')) {
+                return `<img src="${path}" alt="${title}" class="rounded-lg mt-2 w-full object-contain h-48 mx-auto shadow-lg">`;
+            }
+            return `<img src="/${path.replace(/\\/g, '/')}" alt="${title}" class="rounded-lg mt-2 w-full object-contain h-48 mx-auto shadow-lg">`;
+        };
+
+        const renderPenguranganData = (data) => {
+            if (!data || data.length === 0) return '<li>Tidak ada data kegiatan.</li>';
+            const parsedData = typeof data === 'string' ? JSON.parse(data) : data;
+            return parsedData.map(item => `<li class="border-b border-gray-700 py-2"><strong class="text-emerald-400">${item.kegiatan}</strong><div class="text-sm text-gray-400">Jumlah Awal: ${item.jumlah_awal} kg | Jumlah Dikurangi: ${item.jumlah_dikurangi} kg<br>Cara Pengurangan: ${item.cara || 'N/A'}</div></li>`).join('');
+        };
+
+        const formatDate = (dateString) => dateString ? new Date(dateString).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : 'N/A';
+
+        modalContent.innerHTML = `
+            <div class="p-6 sm:p-8">
+                <div class="flex justify-between items-start border-b border-gray-700 pb-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Detail Laporan #${report.id}</h2>
+                        <p class="text-sm text-gray-400">${report.organisasi} - ${report.departemen || 'N/A'}</p>
+                    </div>
+                    <button onclick="closeModal()" class="text-gray-400 text-3xl hover:text-white transition">&times;</button>
+                </div>
+
+                <!-- Section A: Informasi Umum -->
+                <div class="mb-6"><h3 class="section-title">A. Informasi Umum</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 text-sm">
+                        <p><strong class="text-gray-400 w-32 inline-block">Dibuat Oleh</strong>: ${report.dibuat_oleh || 'N/A'}</p>
+                        <p><strong class="text-gray-400 w-32 inline-block">Email</strong>: ${report.email_pengirim || 'N/A'}</p>
+                        <p><strong class="text-gray-400 w-32 inline-block">Lokasi</strong>: ${report.lokasi || 'N/A'}</p>
+                        <p><strong class="text-gray-400 w-32 inline-block">Periode Lapor</strong>: ${formatDate(report.periode)}</p>
+                        <p><strong class="text-gray-400 w-32 inline-block">Target Selesai</strong>: ${formatDate(report.target)}</p>
+                    </div>
+                </div>
+
+                <!-- Section B: Detail Kegiatan -->
+                <div class="mb-6"><h3 class="section-title">B. Detail Kegiatan Pengurangan</h3>
+                    <ul class="mt-4 space-y-2 list-none">${renderPenguranganData(report.pengurangan_data)}</ul>
+                </div>
+
+                <!-- Section C & D -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
+                    <div><h3 class="section-title">C. Penggunaan Alternatif</h3>
+                        <div class="mt-4 space-y-2 text-sm">
+                            <p><strong class="text-gray-400 block">Jenis</strong>: ${report.alternatif_jenis || 'N/A'}</p>
+                            <p><strong class="text-gray-400 block">Sebelumnya</strong>: ${report.alternatif_jumlah_sebelum || 'N/A'}</p>
+                            <p><strong class="text-gray-400 block">Setelahnya</strong>: ${report.alternatif_jumlah_sesudah || 'N/A'}</p>
+                        </div>
+                    </div>
+                    <div><h3 class="section-title">D. Pengumpulan & Pengolahan</h3>
+                        <div class="mt-4 space-y-2 text-sm">
+                            <p><strong class="text-gray-400 block">Jumlah Dikumpulkan</strong>: ${report.kumpul_jumlah_kg || 0} kg</p>
+                            <p><strong class="text-gray-400 block">Sumber Sampah</strong>: ${report.sumber_sampah || 'N/A'}</p>
+                            <p><strong class="text-gray-400 block">Jenis Plastik</strong>: ${report.jenis_plastik || 'N/A'}</p>
+                            <p><strong class="text-gray-400 block">Cara Pengolahan</strong>: ${report.kumpul_cara_pengolahan || 'N/A'}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section E & F -->
+                <div class="mb-6"><h3 class="section-title">E & F. Hasil, Kesimpulan & Rekomendasi</h3>
+                    <div class="mt-4 space-y-4 text-sm">
+                        <p><strong class="text-gray-400 w-40 inline-block">Total Pengurangan</strong>: <span class="font-bold text-emerald-400 text-lg">${report.persentase_pengurangan} kg</span></p>
+                        <div><strong class="text-gray-400 block mb-1">Kesimpulan:</strong><p class="text-gray-300 bg-gray-800/50 p-3 rounded-md text-xs">${report.kesimpulan || 'N/A'}</p></div>
+                        <div><strong class="text-gray-400 block mb-1">Rekomendasi:</strong><p class="text-gray-300 bg-gray-800/50 p-3 rounded-md text-xs">${report.rekomendasi || 'N/A'}</p></div>
+                    </div>
+                </div>
+
+                <!-- Section G & H: Lampiran -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6 text-center">
+                    <div><h3 class="section-title mb-2">Dokumentasi Aksi</h3>${renderImage(report.dokumentasi_path, 'Dokumentasi Aksi')}</div>
+                    <div><h3 class="section-title mb-2">Data Pendukung</h3>${renderImage(report.data_pendukung_path, 'Data Pendukung')}</div>
+                    <div><h3 class="section-title mb-2">Tanda Tangan</h3>${renderImage(report.tanda_tangan, 'Tanda Tangan')}</div>
+                </div>
+            </div>
+        `;
+    };
+
+    window.closeModal = () => modal.classList.remove('active');
+    tabelLaporanBody.addEventListener('click', (e) => { if (e.target && e.target.classList.contains('detail-btn')) { openModal(e.target.dataset.id); } });
+    modal.addEventListener('click', (e) => { if (e.target === modal) { closeModal(); } });
+    
+    loadDetailedReports();
+    createCharts();
+});
+</script>
+
+</body>
+</html>
+

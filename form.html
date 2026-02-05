@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulir Aksi Lingkungan - Plasticut</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+    
+   
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0c0a09; color: #e2e8f0; }
+        #form-video-bg { position: fixed; top: 50%; left: 50%; width: 100%; height: 100%; object-fit: cover; transform: translate(-50%, -50%); z-index: -2; filter: brightness(0.3); }
+        .form-input, .form-select, .form-textarea { background-color: rgba(28, 25, 23, 0.7); border: 1px solid #44403c; color: #e2e8f0; border-radius: 0.5rem; padding: 0.75rem 1rem; width: 100%; transition: border-color 0.2s, box-shadow 0.2s; }
+        .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.5); }
+        .section-title { background-color: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 0.75rem 1.25rem; font-weight: bold; color: #a7f3d0; }
+        .glass-card { background: rgba(12, 10, 9, 0.6); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        #progress-container { position: fixed; top: 0; left: 0; width: 100%; height: 4px; background-color: rgba(255, 255, 255, 0.1); z-index: 100; }
+        #progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.1s ease-out; }
+        #signature-pad { border: 1px solid #44403c; border-radius: 0.5rem; cursor: crosshair; }
+        #success-modal { transition: opacity 0.3s ease; }
+        .modal-content { transition: transform 0.3s ease; }
+    </style>
+  
+</head>
+<body class="text-gray-200">
+
+<video autoplay muted loop playsinline id="form-video-bg"><source src="/assets/video2.mp4" type="video/mp4"></video>
+<div class="fixed inset-0 bg-black/50 z-[-1]"></div>
+
+<div id="progress-container"><div id="progress-bar"></div></div>
+
+<div class="container mx-auto px-4 sm:px-6 lg:px-8 my-16 sm:my-24">
+    <div class="text-center mb-12">
+        <a href="/" class="text-emerald-400 hover:text-emerald-300 mb-4 inline-block">&larr; Kembali ke Beranda</a>
+        <h1 class="text-3xl md:text-4xl font-bold text-white mt-1">Laporan Aksi Lingkungan</h1>
+        <p class="text-gray-400 mt-2 max-w-2xl mx-auto">Setiap data yang Anda masukkan adalah langkah nyata menuju perubahan.</p>
+    </div>
+
+    <form id="report-form" class="max-w-4xl mx-auto">
+        <div class="space-y-10">
+            <!-- SECTION A -->
+            <div class="p-4 sm:p-6 rounded-lg glass-card">
+                <h2 class="section-title mb-6">A. INFORMASI UMUM</h2>
+                <div class="space-y-4">
+                    <div><label for="organisasi" class="block mb-2 font-medium text-gray-300">1. Nama Organisasi/Instansi</label><select id="organisasi" class="form-select" name="organisasi" required onchange="loadDepartments()"></select></div>
+                    <div>
+                        <label for="departemen" class="block mb-2 font-medium text-gray-300">2. Departemen / Subcon</label>
+                        <input id="departemen" type="text" class="form-input" name="departemen" list="departemen-list" placeholder="Pilih atau ketik departemen...">
+                        <datalist id="departemen-list"></datalist>
+                    </div>
+                    <div><label for="lokasi" class="block mb-2 font-medium text-gray-300">3. Lokasi</label><input id="lokasi" type="text" class="form-input" name="lokasi"></div>
+                    <div><label for="periode" class="block mb-2 font-medium text-gray-300">4. Periode Pelaporan</label><input id="periode" type="date" class="form-input" name="periode" style="color-scheme: dark;"></div>
+                </div>
+            </div>
+            
+            <!-- SECTION B -->
+            <div class="p-4 sm:p-6 rounded-lg glass-card">
+                <h2 class="section-title mb-6">B. DETAIL KEGIATAN PENGURANGAN</h2>
+                <div id="pengurangan-details-wrapper" class="space-y-8"></div>
+                <button type="button" class="text-emerald-400 text-sm mt-4 hover:text-emerald-300 font-semibold" onclick="tambahKegiatan()">+ Tambah Kegiatan Pengurangan (Maks. 6)</button>
+            </div>
+
+            <!-- SECTION C -->
+            <div class="p-4 sm:p-6 rounded-lg glass-card">
+                <h2 class="section-title mb-6">C. PENGGUNAAN ALTERNATIF RAMAH LINGKUNGAN</h2>
+                <div class="space-y-4">
+                    <div><label for="alternatif_jenis" class="block mb-2 font-medium text-gray-300">1. Jenis Alternatif</label><input id="alternatif_jenis" type="text" class="form-input" name="alternatif_jenis" placeholder="Contoh: Tas belanja kain, daun pisang"></div>
+                    <div><label for="alternatif_jumlah_sebelum" class="block mb-2 font-medium text-gray-300">2. Jumlah Penggunaan Sebelumnya</label><input id="alternatif_jumlah_sebelum" type="text" class="form-input" name="alternatif_jumlah_sebelum" placeholder="Contoh: 100 kantong plastik/hari"></div>
+                    <div><label for="alternatif_jumlah_sesudah" class="block mb-2 font-medium text-gray-300">3. Jumlah Penggunaan Setelah Perubahan</label><input id="alternatif_jumlah_sesudah" type="text" class="form-input" name="alternatif_jumlah_sesudah" placeholder="Contoh: 80 tas kain/hari"></div>
+                </div>
+            </div>
+
+            <!-- SECTION D -->
+            <div class="p-4 sm:p-6 rounded-lg glass-card">
+                <h2 class="section-title mb-6">D. PENGUMPULAN DAN PENGOLAHAN SAMPAH PLASTIK</h2>
+                <div class="space-y-4">
+                    <div><label for="kumpul_jumlah_kg" class="block mb-2 font-medium text-gray-300">1. Jumlah Sampah Plastik Dikumpulkan (kg)</label><input id="kumpul_jumlah_kg" type="number" class="form-input" name="kumpul_jumlah_kg" min="0" step="0.01"></div>
+                    <div><label for="kumpul_cara_pengolahan" class="block mb-2 font-medium text-gray-300">2. Cara Pengolahan</label><textarea id="kumpul_cara_pengolahan" class="form-textarea" name="kumpul_cara_pengolahan" rows="3" placeholder="Contoh: Didaur ulang menjadi biji plastik, diserahkan ke bank sampah..."></textarea></div>
+                </div>
+            </div>
+
+            <!-- SECTION E -->
+            <div class="p-4 sm:p-6 rounded-lg glass-card">
+                <h2 class="section-title mb-6">E. HASIL DAN DAMPAK</h2>
+                <div class="space-y-4">
+                    <div><label for="hasil_jumlah_dikurangi" class="block mb-2 font-medium text-gray-300">1. Total Sampah Plastik yang Dikurangi (kg)</label><input type="text" class="form-input bg-stone-800 cursor-not-allowed" id="hasil_jumlah_dikurangi" readonly></div>
+                    <div><label for="persentase_pengurangan" class="block mb-2 font-medium text-gray-300">2. Persentase Pengurangan Total (%)</label><input type="text" class="form-input bg-stone-800 cursor-not-allowed" id="persentase_pengurangan" name="persentase_pengurangan" readonly></div>
+                </div>
+            </div>
+
+            <!-- SECTION F -->
+            <div class="p-4 sm:p-6 rounded-lg glass-card">
+                <h2 class="section-title mb-6">F. KESIMPULAN DAN REKOMENDASI</h2>
+                <div class="space-y-4">
+                    <div><label for="kesimpulan" class="block mb-2 font-medium text-gray-300">1. Kesimpulan</label><textarea id="kesimpulan" class="form-textarea" name="kesimpulan" rows="3" placeholder="Simpulkan hasil dari kegiatan yang dilakukan..."></textarea></div>
+                    <div><label for="rekomendasi" class="block mb-2 font-medium text-gray-300">2. Rekomendasi</label><textarea id="rekomendasi" class="form-textarea" name="rekomendasi" rows="3" placeholder="Berikan rekomendasi untuk perbaikan ke depan..."></textarea></div>
+                </div>
+            </div>
+
+            <!-- Lampiran & Tanda Tangan -->
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="p-4 sm:p-6 rounded-lg glass-card">
+                    <h2 class="section-title mb-6">G. LAMPIRAN</h2>
+                    <div class="space-y-6">
+                        <div>
+                            <label for="dokumentasi" class="block mb-2 font-medium text-gray-300">1. Lampiran Dokumentasi (Foto) <span class="text-red-400">*</span></label>
+                            <input type="file" class="form-input" id="dokumentasi" name="dokumentasi" onchange="previewImage(event, 'dokumentasi-preview')" accept="image/png, image/jpeg" required>
+                            <div id="dokumentasi-preview" class="mt-4"></div>
+                        </div>
+                        <div>
+                            <label for="datapendukung" class="block mb-2 font-medium text-gray-300">2. Lampiran Data Pendukung <span class="text-red-400">*</span></label>
+                            <input type="file" class="form-input" id="datapendukung" name="data_pendukung" onchange="previewImage(event, 'datapendukung-preview')" accept="image/png, image/jpeg" required>
+                            <div id="datapendukung-preview" class="mt-4"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4 sm:p-6 rounded-lg glass-card">
+                    <h2 class="section-title mb-6">H. PERNYATAAN</h2>
+                    <div class="space-y-4">
+                        <div><label for="email_pengirim" class="block mb-2 font-medium text-gray-300">Email Anda</label><input type="email" id="email_pengirim" name="email_pengirim" class="form-input" placeholder="contoh@email.com" required></div>
+                        <div><label for="dibuat_oleh" class="block mb-2 font-medium text-gray-300">Dibuat oleh (Nama Terang)</label><input type="text" id="dibuat_oleh" name="dibuat_oleh" class="form-input" placeholder="Masukkan nama lengkap Anda" required></div>
+                        <div>
+                            <label class="block mb-2 font-medium text-gray-300">Tanda Tangan</label>
+                            <input type="file" class="form-input mb-2" id="signature-file" name="tanda_tangan_file" onchange="handleSignatureUpload(event)" accept="image/png, image/jpeg">
+                            <div id="signature-file-preview" class="mb-2"></div>
+                            <div id="signature-pad-container" class="bg-white rounded-lg"><canvas id="signature-pad" class="w-full h-40"></canvas></div>
+                            <button type="button" id="clear-signature" class="text-red-400 text-sm mt-2 hover:text-red-300">Bersihkan Coretan</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        <div class="text-center pt-6">
+            <p class="mt-4 text-sm text-gray-600">
+                Laporan ini akan dikirim ke <strong>PJO</strong> dan <strong>Departemen HSE</strong>.
+            </p>
+            <button type="submit" class="w-full md:w-auto bg-emerald-500 text-white px-12 py-3 rounded-full text-lg font-semibold hover:bg-emerald-600 hover:shadow-lg hover:shadow-emerald-500/50 transition-all transform hover:scale-105">
+                Kirim Laporan
+            </button>
+
+        </div>
+
+        </div>
+    </form>
+</div>
+
+<!-- Modal Sukses -->
+<div id="success-modal" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+    <div class="modal-content bg-stone-800 rounded-lg shadow-2xl p-8 text-center w-full max-w-md scale-95">
+        <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-6">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        </div>
+        <h2 class="text-2xl font-bold text-white">Laporan Terkirim!</h2>
+        <p class="text-gray-400 mt-2 mb-6">Terima kasih atas kontribusi Anda. Laporan Anda sedang ditinjau dan salinan akan dikirim ke email Anda.</p>
+        <button id="modal-ok-btn" class="bg-emerald-500 text-white px-8 py-2 rounded-full hover:bg-emerald-600 transition-colors">OK</button>
+    </div>
+</div>
+
+<script>
+    const signaturePad = new SignaturePad(document.getElementById('signature-pad'));
+    const signatureFileInput = document.getElementById('signature-file');
+    const signaturePadContainer = document.getElementById('signature-pad-container');
+
+    document.getElementById('clear-signature').addEventListener('click', () => signaturePad.clear());
+    window.addEventListener('scroll', updateProgressBar);
+    document.addEventListener('DOMContentLoaded', () => {
+        loadCompanies();
+        tambahKegiatan(); // Tambahkan satu baris kegiatan secara default
+    });
+    
+    signaturePad.addEventListener("beginStroke", () => {
+        if (signatureFileInput.value) removeSignatureFile();
+    });
+
+    function updateProgressBar() {
+        const progressBar = document.getElementById('progress-bar');
+        const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = (window.scrollY / totalHeight) * 100 + '%';
+    }
+
+    async function loadCompanies() {
+        const selectElement = document.getElementById('organisasi');
+        selectElement.innerHTML = '<option value="">-- Memuat daftar... --</option>';
+        try {
+            const response = await fetch('/api/companies');
+            const companies = await response.json();
+            selectElement.innerHTML = '<option value="">-- Pilih Organisasi --</option>';
+            companies.forEach(company => {
+                selectElement.add(new Option(company.nama_perusahaan, company.nama_perusahaan));
+            });
+        } catch (error) {
+            console.error('Gagal memuat daftar perusahaan:', error);
+            selectElement.innerHTML = '<option value="">Gagal memuat data</option>';
+        }
+    }
+
+  async function loadDepartments() {
+        const companyName = document.getElementById('organisasi').value;
+        const datalist = document.getElementById('departemen-list');
+        const deptInput = document.getElementById('departemen');
+        datalist.innerHTML = '';
+        deptInput.value = ''; // Kosongkan input saat perusahaan berubah
+
+        if (!companyName) return;
+
+        try {
+            const response = await fetch(`/api/departments/${encodeURIComponent(companyName)}`);
+            const departments = await response.json();
+            departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept.departemen;
+                datalist.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Gagal memuat daftar departemen:', error);
+        }
+    }
+
+
+    const maxItems = 6;
+    
+    function tambahKegiatan() {
+        const wrapper = document.getElementById('pengurangan-details-wrapper');
+        if (wrapper.children.length >= maxItems) {
+            alert('Maksimal 6 kegiatan yang bisa ditambahkan.');
+            return;
+        }
+
+        const index = wrapper.children.length;
+        const newItem = document.createElement('div');
+        newItem.className = 'kegiatan-item space-y-4 border-t border-stone-700 pt-6';
+        if (index > 0) {
+             newItem.innerHTML += `<div class="flex justify-between items-center"><h4 class="text-md font-semibold text-gray-300">Kegiatan #${index + 1}</h4><button type="button" class="bg-red-500 text-white px-2 py-1 text-xs rounded-md hover:bg-red-600" onclick="hapusKegiatan(this)">Hapus Kegiatan Ini</button></div>`;
+        } else {
+            newItem.innerHTML += `<h4 class="text-md font-semibold text-gray-300">Kegiatan #${index + 1}</h4>`;
+        }
+        
+        newItem.innerHTML += `
+            <div>
+                <label class="block mb-2 text-sm font-medium text-gray-400">Nama Kegiatan</label>
+                <textarea class="form-textarea" name="kegiatan_umum[]" rows="2" placeholder="Contoh: Mengganti botol minum plastik dengan tumbler" required></textarea>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4">
+                <div><label class="block mb-2 text-sm font-medium text-gray-400">Data Awal (kg)</label><input type="number" class="form-input" name="jumlah_awal_kg[]" oninput="hitungPersentase()" min="0" step="0.01" required></div>
+                <div><label class="block mb-2 text-sm font-medium text-gray-400">Jumlah yang Dikurangi (kg)</label><input type="number" class="form-input" name="jumlah_dikurangi_kg[]" oninput="hitungPersentase()" min="0" step="0.01" required></div>
+            </div>
+            <div>
+                <label class="block mb-2 text-sm font-medium text-gray-400">Cara Pengurangan</label>
+                <textarea class="form-textarea" name="cara_pengurangan[]" rows="2" placeholder="Jelaskan metode yang digunakan..."></textarea>
+            </div>
+        `;
+        wrapper.appendChild(newItem);
+    }
+
+    function hapusKegiatan(btn) {
+        btn.closest('.kegiatan-item').remove();
+        document.querySelectorAll('#pengurangan-details-wrapper .kegiatan-item h4').forEach((h4, index) => {
+            h4.textContent = `Kegiatan #${index + 1}`;
+        });
+        hitungPersentase();
+    }
+
+    function hitungPersentase() {
+        const semuaAwal = Array.from(document.querySelectorAll('input[name="jumlah_awal_kg[]"]'));
+        const semuaDikurangi = Array.from(document.querySelectorAll('input[name="jumlah_dikurangi_kg[]"]'));
+        
+        const totalAwal = semuaAwal.reduce((sum, el) => sum + (parseFloat(el.value) || 0), 0);
+        const totalPengurangan = semuaDikurangi.reduce((sum, el) => sum + (parseFloat(el.value) || 0), 0);
+        
+        const outputJumlah = document.getElementById('hasil_jumlah_dikurangi');
+        const outputPersen = document.getElementById('persentase_pengurangan');
+        
+        outputJumlah.value = totalPengurangan.toFixed(2) + ' kg';
+        
+        outputPersen.value = totalAwal > 0 ? ((totalPengurangan / totalAwal) * 100).toFixed(2) + ' %' : '0.00 %';
+    }
+
+    function previewImage(event, previewId) {
+        const previewContainer = document.getElementById(previewId);
+        previewContainer.innerHTML = ''; 
+        const file = event.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'relative w-40 h-40';
+                wrapper.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover rounded-lg shadow-md"><button type="button" onclick="removePreview('${previewId}', '${event.target.id}')" class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-lg font-bold hover:bg-red-600">&times;</button>`;
+                previewContainer.appendChild(wrapper);
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function removePreview(previewId, inputId) {
+        document.getElementById(previewId).innerHTML = '';
+        document.getElementById(inputId).value = '';
+    }
+
+    function handleSignatureUpload(event) {
+        const previewContainer = document.getElementById('signature-file-preview');
+        previewContainer.innerHTML = '';
+        const file = event.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+            signaturePad.clear();
+            signaturePadContainer.style.display = 'none';
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'relative w-full h-40';
+                wrapper.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-contain rounded-lg shadow-md"><button type="button" onclick="removeSignatureFile()" class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-lg font-bold hover:bg-red-600">&times;</button>`;
+                previewContainer.appendChild(wrapper);
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function removeSignatureFile() {
+        document.getElementById('signature-file-preview').innerHTML = '';
+        signatureFileInput.value = '';
+        signaturePadContainer.style.display = 'block';
+    }
+
+
+    document.getElementById('report-form').addEventListener('submit', async function(event) {
+        event.preventDefault();
+        
+        const kegiatanInputs = document.querySelectorAll('textarea[name="kegiatan_umum[]"]');
+        for (let i = 0; i < kegiatanInputs.length; i++) {
+            if (kegiatanInputs[i].value.trim() === '') {
+                alert(`Harap isi nama kegiatan untuk baris #${i + 1}.`);
+                return;
+            }
+            const dataAwalJumlah = document.querySelectorAll('input[name="jumlah_awal_kg[]"]')[i].value;
+            const dataSetelahJumlah = document.querySelectorAll('input[name="jumlah_dikurangi_kg[]"]')[i].value;
+            if (dataAwalJumlah === '' || dataSetelahJumlah === '') {
+                alert(`Harap isi jumlah Data Awal dan Jumlah Dikurangi untuk kegiatan #${i + 1}.`);
+                return;
+            }
+        }
+        
+        if (signaturePad.isEmpty() && !signatureFileInput.files[0]) {
+            return alert("Harap berikan tanda tangan Anda dengan mencoret atau mengunggah gambar.");
+        }
+
+        const formData = new FormData(this);
+        if (!signaturePad.isEmpty()) {
+            formData.append('tanda_tangan_base64', signaturePad.toDataURL('image/png'));
+            formData.delete('tanda_tangan_file');
+        }
+        
+        const penguranganData = [];
+        const kegiatan = formData.getAll('kegiatan_umum[]');
+        const jumlahAwal = formData.getAll('jumlah_awal_kg[]');
+        const jumlahDikurangi = formData.getAll('jumlah_dikurangi_kg[]');
+        const cara = formData.getAll('cara_pengurangan[]');
+
+        for(let i=0; i<kegiatan.length; i++) {
+            penguranganData.push({
+                kegiatan: kegiatan[i],
+                jumlah_awal: jumlahAwal[i] || 0,
+                jumlah_dikurangi: jumlahDikurangi[i] || 0,
+                cara: cara[i] || ''
+            });
+        }
+        
+        ['kegiatan_umum[]', 'jumlah_awal_kg[]', 'jumlah_dikurangi_kg[]', 'cara_pengurangan[]'].forEach(key => formData.delete(key));
+        formData.append('pengurangan_data', JSON.stringify(penguranganData));
+
+        const submitButton = this.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        submitButton.innerHTML = 'Mengirim...';
+
+        try {
+            const response = await fetch('/submit', { method: 'POST', body: formData });
+            const result = await response.json();
+            if (response.ok) {
+                showSuccessModal();
+            } else {
+                alert('Gagal mengirim laporan: ' + (result.message || 'Terjadi kesalahan.'));
+            }
+        } catch (error) {
+            alert('Gagal terhubung ke server. Silakan coba lagi.');
+        } finally {
+            submitButton.disabled = false;
+            submitButton.innerHTML = 'Kirim Laporan Aksi';
+        }
+    });
+
+    const successModal = document.getElementById('success-modal');
+    const modalOkBtn = document.getElementById('modal-ok-btn');
+
+    function showSuccessModal() {
+        successModal.classList.remove('opacity-0', 'pointer-events-none');
+        setTimeout(() => {
+            successModal.querySelector('.modal-content').classList.remove('scale-95');
+        }, 50);
+    }
+
+    modalOkBtn.addEventListener('click', () => {
+        window.location.href = '/';
+    });
+</script>
+
+</body>
+</html>
